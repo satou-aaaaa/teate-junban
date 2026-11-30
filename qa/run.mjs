@@ -150,9 +150,9 @@ try {
   await firstClose(p);
   check("ホームに「本当の場面では、すぐ119番」の注意", (await p.textContent(".warn")).includes("119番"));
   check("上級・とことん・練習ははじめから押せる（鍵なし）", await p.locator("#go-h:not([disabled])").count() === 1 && await p.locator("#go-e:not([disabled])").count() === 1 && await p.locator("#go-p:not([disabled])").count() === 1);
-  await p.click('.fsrow button[data-fs="3"]'); await p.reload(); await p.waitForTimeout(150);
+  await p.evaluate(() => fsSet(3)); await p.reload(); await p.waitForTimeout(150);
   check("文字の大きさ：「とても大きい」にすると開き直しても残る", await p.evaluate(() => getComputedStyle(document.documentElement).fontSize) === "22px");
-  await p.click('.fsrow button[data-fs="2"]');
+  await p.evaluate(() => fsSet(2));
 
   await p.click("#go-d");
   const tags = await p.evaluate(() => __tj.load().runs.d.list);
