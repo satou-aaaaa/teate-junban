@@ -343,6 +343,8 @@ try {
     // 第1回の日から日がたっていないうちは、日付をずらして見る
     const d = dayBefore(1) >= "2026-11-07" ? dayBefore(1) : null;
     if (d) {
+      // 月の初めは、きのうが前の月にある。カレンダーを前の月へ戻してから押す（2026-12-01 に落ちた）
+      if (!(await q.locator(`.cal .miss[data-k="${d}"]`).count())) await q.click("#prev");
       await q.click(`.cal .miss[data-k="${d}"]`).catch(() => {});
       check("あとから：その日の今日の5問と同じ問題", JSON.stringify(await q.evaluate((d) => __tj.load().runs["a:" + d]?.list, d)) === JSON.stringify(G.dailyTags(d)));
       for (let i = 0; i < 5; i++) { await solve(q); await q.click("#next"); }
