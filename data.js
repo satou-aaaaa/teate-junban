@@ -156,13 +156,21 @@
     if (cards.length >= 2 && cards.every((c, j) => c.k === "s" && c.o === j)) cards.push(cards.shift()); // 正しい順なら1つずらす（何度引いても同じ並びになる回り道をしない）
     return { tag, ...s, cards, n: s.steps.length };
   }
+  // part:hardPick:begin（shared-workflows の template/parts/data/hardPick.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
+  function hardPick(date, pool, extra, n) { const ord = (a) => a.slice().sort((x, y) => seedOf("hard-order:" + x) - seedOf("hard-order:" + y)), p = ord(pool), e = ord(extra || []); while (p.length < 2 * n && e.length) p.push(e.shift()); const s = (Math.floor(Date.parse(date) / 864e5) * n) % p.length; return Array.from({ length: Math.min(n, p.length) }, (_, i) => p[(s + i) % p.length]); }
+  // part:hardPick:end
+  // 2026-12-24 から上級の種類は前の日と重ならないよう回して選ぶ（上級が前の日と同じ種類 63%。5種類から3つをでたらめに選ぶと6割重なる）。
+  // 足りない種類は「ふつう」から足す。今日のむずかしい1問は上級の3種類のほかから選ぶ。過去の日の問題は変えない
+  const HARD_ROT_FROM = "2026-12-24";
+  const hardWin = (date) => hardPick(date, idsOf(2), idsOf(1), 3);
   // 今日の5問（やさしい2・ふつう2・むずかしい1）。場面は重ねない
   function dailyTags(date) {
-    const R = rng(seedOf("day:" + date)), e = pickN(R, idsOf(0), 2), n = pickN(R, idsOf(1), 2), h = pickN(R, idsOf(2), 1);
+    const R = rng(seedOf("day:" + date)), e = pickN(R, idsOf(0), 2), n = pickN(R, idsOf(1), 2), h = pickN(R, date >= HARD_ROT_FROM ? idsOf(2).filter((x) => !hardWin(date).includes(x)) : idsOf(2), 1);
     return [...e, ...n, ...h].map((id, i) => `${id}|${date}:d${i}`);
   }
   // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の場面）
   function hardTags(date) {
+    if (date >= HARD_ROT_FROM) return hardWin(date).map((id, i) => `${id}|${date}:h${i}`);
     const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date)), h = pickN(R, idsOf(2).filter((x) => x !== dh), 3);
     return h.map((id, i) => `${id}|${date}:h${i}`);
   }
